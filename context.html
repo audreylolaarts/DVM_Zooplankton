@@ -23,6 +23,40 @@
     font-size: 17px;
     line-height: 1.6;
   }
+
+  /* ---------- the microscope layer behind (same as the home page) ---------- */
+  .behind {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    overflow: hidden;
+    background: #000;
+  }
+  .critter {
+    position: absolute;
+    left: 0;
+    top: 0;
+    height: auto;
+    pointer-events: none;
+    user-select: none;
+    will-change: transform;
+  }
+
+  /* ---------- the white page on top, with a hole at the mouse ---------- */
+  .front {
+    --x: -9999px;
+    --y: -9999px;
+    --r: 0px;            /* hole radius, set by the script */
+    position: relative;
+    z-index: 1;
+    min-height: 100vh;
+    background: var(--bg, #fff);
+    -webkit-mask-image: radial-gradient(circle at var(--x) var(--y), transparent calc(var(--r) - 10px), #000 var(--r));
+            mask-image: radial-gradient(circle at var(--x) var(--y), transparent calc(var(--r) - 10px), #000 var(--r));
+  }
+
+  /* the hole replaces the cursor while it's open */
+  html.peeking, html.peeking * { cursor: none !important; }
   main { max-width: 720px; margin: 0 auto; padding: 56px 20px 72px; }
   .back { color: var(--muted); text-decoration: none; font-size: 15px; font-style: italic; }
   .back:hover, .back:focus-visible { color: var(--accent); text-decoration: underline; }
@@ -32,8 +66,6 @@
   a:hover, a:focus-visible { color: var(--accent); }
   footer { margin-top: 48px; padding-top: 16px; border-top: 1px solid var(--line); font-size: 15px; color: var(--muted); }
   .lede { margin: 0 0 12px; font-size: 19px; font-style: italic; }
-  nav.toc { margin: 24px 0 8px; display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 15px; }
-  nav.toc a { color: var(--muted); }
   h2 { font-size: 26px; font-weight: 600; margin: 52px 0 10px; padding-top: 18px; border-top: 1px solid var(--line); }
   h3 { font-size: 19px; font-weight: 600; font-style: italic; margin: 24px 0 4px; }
   p { margin: 0 0 14px; }
@@ -42,104 +74,443 @@
   .muted { color: var(--muted); }
   table { width: 100%; border-collapse: collapse; margin: 6px 0 18px; font-size: 16px; }
   th, td { text-align: left; padding: 8px 10px 8px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
-  th { color: var(--muted); font-weight: 600; font-size: 13px; text-transform: uppercase; letter-spacing: .05em; }
+  th { color: var(--muted); font-weight: 600; font-size: 15px; }
   .tablewrap { overflow-x: auto; }
+
+  /* ---------- dropdown sections ---------- */
+  details.section { border-top: 1px solid #e6e6e6; }
+  details.section:last-of-type { border-bottom: 1px solid #e6e6e6; }
+  details.section > summary {
+    list-style: none; cursor: pointer; padding: 18px 4px;
+    display: flex; justify-content: space-between; align-items: center; gap: 12px;
+    font-size: 24px; font-weight: 600; line-height: 1.25;
+  }
+  details.section > summary::-webkit-details-marker { display: none; }
+  details.section > summary::after {
+    content: ""; flex: none; width: 8px; height: 8px;
+    border-right: 1.5px solid var(--ink); border-bottom: 1.5px solid var(--ink);
+    transform: rotate(45deg) translateY(-3px); transition: transform .2s;
+  }
+  details.section[open] > summary::after { transform: rotate(-135deg) translateY(-3px); }
+  details.section > summary:hover, details.section > summary:focus-visible { color: var(--accent); outline: none; }
+  details.section > .body { padding: 0 4px 28px; }
+
+  /* ---------- embedded sketches ---------- */
+  figure.sketch { margin: 18px 0 10px; }
+  figure.sketch iframe { display: block; width: 100%; border: 1px solid #e6e6e6; background: #fff; }
+  figure.sketch figcaption { font-size: 15px; font-style: italic; color: var(--muted); margin-top: 6px; }
+
+  /* ---------- source code ---------- */
+  details.code { margin: 6px 0 22px; }
+  details.code > summary { cursor: pointer; font-size: 15px; font-style: italic; color: var(--muted); padding: 4px 0; }
+  details.code > summary:hover { color: var(--accent); }
+  pre.code {
+    max-height: 460px; overflow: auto; margin: 8px 0 0; padding: 12px 14px;
+    background: #f6f6f4; border: 1px solid #e6e6e6;
+    font: 12.5px/1.45 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    white-space: pre; tab-size: 2;
+  }
+  code { font: 0.88em ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+
+  /* ---------- quote and footnotes ---------- */
+  blockquote { margin: 0 0 16px; padding: 0 0 0 18px; border-left: 2px solid #e6e6e6; font-style: italic; }
+  sup.ref { font-size: 0.7em; line-height: 0; }
+  sup.ref a { text-decoration: none; padding: 0 1px; }
+  ol.footnotes { padding-left: 22px; font-size: 15px; }
+  ol.footnotes li { margin-bottom: 8px; }
+  .back-ref { text-decoration: none; }
+  .needed { color: #a0001b; font-style: italic; }
 </style>
 </head>
 <body>
+
+<div class="behind" aria-hidden="true"></div>
+
+<div class="front">
 <main>
   <a class="back" href="index.html">← Zooplankton Diel Vertical Migration</a>
   <h1>Explanation</h1>
-  <p class="lede">How the drawings decide where Trout Lake's Daphnia are, and how forty years of field data become dots of light and notes on a piano.</p>
-  <nav class="toc" aria-label="On this page">
-    <a href="#dvm">The migration</a>
-    <a href="#model">The model</a>
-    <a href="#drawings">The drawings</a>
-    <a href="#sound">The harmony</a>
-    <a href="#ice">Under the ice</a>
-    <a href="#limits">Limitations</a>
-  </nav>
 
-  <h2 id="dvm">The migration</h2>
-  <p>Daphnia are water fleas, small crustaceans a millimeter or two long that filter algae from the water. They are a main food of cisco and other small fish, which hunt by sight. Near the surface there is more food but more light, so fish can see them. In deep, dark water they are safer but hungrier.</p>
-  <p>Many Daphnia solve this by moving every day. They sink into the dark at dawn and rise to feed at dusk. This daily journey, diel vertical migration, is one of the largest regular movements of animals on Earth, and it happens in Trout Lake every day of open water.</p>
+  <!-- ===================================================== -->
+  <details class="section" id="background">
+    <summary>Background: DVM</summary>
+    <div class="body">
+      <p>Zooplankton are tiny aquatic animals. Interestingly, these animals migrate vertically every single day. When the daytime sun is shining, they sink to the lake’s bottom to avoid detection by predators. At night, they rise to the surface where the algae grazing is good. At the Center for Limnology stationed at Trout Lake, scientists study this process, which is called “diel vertical migration” or DVM. DVM of marine life is the largest animal migration on Earth by biomass.<sup class="ref"><a href="#fn1" id="r1">1</a></sup></p>
+    </div>
+  </details>
 
-  <h2 id="model">The model</h2>
-  <p>The drawings run DaphniaDVM, a model by Bennett McAfee (Lawrence University, 2021) that grew out of work begun by Bart De Stasio in 1993. For each 2 m layer of the lake from the surface to 32 m, and each Daphnia size from 5 to 60 μg, it weighs the risk of being eaten against the energy to be gained. It then sends each size to the layer where its chances of surviving the next six hours are best.</p>
+  <!-- ===================================================== -->
+  <details class="section" id="model">
+    <summary>Bennett McAfee’s Model</summary>
+    <div class="body">
+      <p>In 2021, researcher Bennett McAfee wrote a thesis called “Programming Simulations of Diel Vertical Migration Behavior of Zooplankton.”<sup class="ref"><a href="#fn2" id="r2">2</a></sup> This project uses a programming language called R to predict the distribution of <em>Daphnia</em>, a genus of zooplankton, as they undergo their daily migration.</p>
+      <p>Behavioral ecology is the study of how animal behaviors respond to environmental factors. Like a game with risks and rewards, animals adjust their behavior in order to maximize the possibility of survival and reproduction. For <em>Daphnia</em>, rising to the water’s surface offers the possibility of reward – algae to graze on. However, the water’s surface offers a risk of being seen by their predators – various fish that rely on sight to hunt. The ratio of risk to reward at any given depth in the water changes as the amount of light changes.</p>
+      <p>McAfee’s program models this calculation of risk versus reward to approximate the optimum depth for a <em>Daphnia</em> given the shifting environmental factors. Here is a simplified description of the variables that McAfee’s model takes into account to compute the optimum depth for a <em>Daphnia</em> at a given time:</p>
+      <ul>
+        <li><strong>Depth of Water</strong> – Each patch is a two-meter segment of depth from the surface (0 m) to the bottom of the lake (32 m), in this case modeling Trout Lake’s approximate max depth.</li>
+        <li><strong>Light and Temperature</strong> – Light availability decreases with depth, as well as temperature.</li>
+        <li><strong>Size of the <em>Daphnia</em></strong> – Larger <em>Daphnia</em> are easier for predators to spot; as such, rising to the surface is riskier for them than for a smaller <em>Daphnia</em>.</li>
+        <li><strong>Risk of Predation</strong> – Depends on size of <em>Daphnia</em> and amount of light for the fish to see.</li>
+        <li><strong>Probability of Finding Food</strong> – “<em>Daphnia</em> feed on phytoplankton, which have their own optimal conditions concerning light that determine the position at which they remain suspended in the water column.”<sup class="ref"><a href="#fn3" id="r3">3</a></sup></li>
+        <li><strong>Minimum and Maximum Size of <em>Daphnia</em></strong> – If a given <em>Daphnia</em> does not ingest enough, it will starve. This factor acts as a “minimum” for <em>Daphnia</em> survival. When <em>Daphnia</em> feeds, its size increases, but only to a certain point. This acts as a maximum for <em>Daphnia</em> survival.</li>
+        <li><strong>Metabolic Cost of existing in a given patch</strong> – Depends on the <em>Daphnia</em>’s size and temperature of the patch.</li>
+        <li><strong>Time</strong> – The model uses half-hour timesteps.</li>
+      </ul>
+      <p>Some of these “settings” are held constant within the program (depth from 0–32 meters in 2 m patches, min/max <em>Daphnia</em> size from ingesting food, distribution of <em>Daphnia</em> sizes from 5 micrograms to 60 micrograms, metabolic cost, time in half-hour steps, and light extinction as water gets deeper, among others).</p>
+      <p>Other “settings” are provided by the user via a table of lake data (including temperature, chlorophyll, abundance of predator fish, and probability of finding food).</p>
+      <p>Then, using stochastic dynamic programming (equations that compute optimum decisions over an uncertain future),<sup class="ref"><a href="#fn4" id="r4">4</a></sup> McAfee’s model outputs a predicted distribution for both day and night.</p>
+    </div>
+  </details>
 
-  <h3>What it weighs</h3>
-  <ul>
-    <li><strong>Light.</strong> Sunlight fades with depth. The more light, the farther a fish can see.</li>
-    <li><strong>Fish.</strong> How many zooplankton-eating fish are in each layer, measured as fish per 1,000 m³ of water.</li>
-    <li><strong>Body size.</strong> Bigger Daphnia are seen from farther away, burn more energy and eat more.</li>
-    <li><strong>Water temperature.</strong> Warm water speeds up metabolism, so Daphnia burn energy faster.</li>
-    <li><strong>Chlorophyll.</strong> A measure of algae, the Daphnia's food.</li>
-    <li><strong>Starvation.</strong> A Daphnia that shrinks below 5 μg dies.</li>
-  </ul>
-  <p>Each size class lands at one best depth. As in McAfee's method, the drawings then spread each class around that depth in a bell curve, with a standard deviation of 3.84 m. Real populations are spread out rather than stacked in single layers.</p>
+  <!-- ===================================================== -->
+  <details class="section" id="p5">
+    <summary>Turning McAfee’s Model into Animated p5.js Sketches</summary>
+    <div class="body">
+      <p>Using a large language model called Claude Opus 5.5, I ported McAfee’s R code to JavaScript, with the ultimate goal of using p5.js, a high-level JavaScript library for creating visual sketches.</p>
 
-  <h3>Where each input comes from</h3>
-  <div class="tablewrap">
-  <table>
-    <thead><tr><th>Input</th><th>Live Buoy Data</th><th>Lake Through Time · Lake in Sound</th></tr></thead>
-    <tbody>
-      <tr><td>Light</td><td>Estimated from the sun's position (the buoy's light sensor is not reporting)</td><td>Hourly measurements from Woodruff Airport, estimated before 1989</td></tr>
-      <tr><td>Temperature</td><td>The buoy's 25 sensors, 0–30 m</td><td>Field profiles, week by week</td></tr>
-      <tr><td>Chlorophyll</td><td>Typical profile for the current month</td><td>Field profiles, week by week</td></tr>
-      <tr><td>Fish</td><td>Average of the 2020–2024 sonar surveys</td><td>That year's sonar survey; the May 1992 profile before 2001</td></tr>
-      <tr><td>Number of Daphnia</td><td>Typical for the current month</td><td>Field counts, week by week</td></tr>
-    </tbody>
-  </table>
-  </div>
-  <p class="muted">Field samples come every two to five weeks. In between, the timeline blends the samples on either side, or uses the typical value for that time of year when the gap is long. The readout on screen says which.</p>
+      <details class="code">
+        <summary>JavaScript version of McAfee’s model</summary>
+        <pre class="code" data-src="drafts/model_port.js">Loading…</pre>
+      </details>
 
-  <h2 id="drawings">The drawings</h2>
-  <h3>Live Buoy Data</h3>
-  <p>The lake as it is now. A buoy anchored on Trout Lake records water temperature every minute, and the drawing re-runs the model whenever a new reading arrives. Day and night follow the real sky over the lake.</p>
-  <h3>Lake Through Time</h3>
-  <p>Trout Lake from 1981 to 2025, one week at a time, each week played as a single day and night. Temperature, food, fish, sunlight, wind and ice all come from the field record for that week. The slider jumps to any month.</p>
-  <h3>Lake in Sound</h3>
-  <p>The same timeline played on piano:</p>
-  <ul>
-    <li><strong>More Daphnia, more notes.</strong> A crowded July is busy; winter is sparse.</li>
-    <li><strong>Larger Daphnia, louder notes.</strong></li>
-    <li><strong>Shallower Daphnia, higher notes.</strong> Each 2 m of water is one note, from C6 at the surface down to C2 at 32 m.</li>
-  </ul>
+      <p>Then, this JavaScript version of the R code was translated into p5.js, resulting in an initial sketch with a similar bar graph look to the visual output of McAfee’s model:</p>
+      <figure class="sketch">
+        <iframe data-src="https://editor.p5js.org/audreylolaarts/full/pD6C3Euzu" title="Draft 1: bar graph" style="height:640px"></iframe>
+        <figcaption><a href="https://editor.p5js.org/audreylolaarts/sketches/pD6C3Euzu">Open in the p5.js editor</a></figcaption>
+      </figure>
+      <details class="code">
+        <summary>Source code</summary>
+        <pre class="code" data-src="drafts/1_bar_graph.js">Loading…</pre>
+      </details>
 
-  <h3>Scale</h3>
-  <p>Each dot stands for about 1.2 billion Daphnia. In a typical October, Trout Lake holds around 3.4 Daphnia per liter, or some 800 billion in the whole lake. The June peak is about twice that.</p>
+      <p>I knew I wanted the final sketch to show undulating circles of different sizes in proportion to the <em>Daphnia</em> size classes. So, I changed from a static bar graph to a sketch with the same data, but representing it with differently sized circles.</p>
+      <figure class="sketch">
+        <iframe data-src="https://editor.p5js.org/audreylolaarts/full/_oeOI5-tb" title="Draft 2: circles" style="height:640px"></iframe>
+        <figcaption><a href="https://editor.p5js.org/audreylolaarts/sketches/_oeOI5-tb">Open in the p5.js editor (with source code)</a></figcaption>
+      </figure>
 
-  <h2 id="sound">The harmony</h2>
-  <p>Every note belongs to a jazz-voiced major 13 chord. Roots and fifths sit low, in the deep water; 7ths, 9ths and 13ths sit higher, near the surface. By day the chord is C major 13 (C E G B D A). As the light fades, notes drift toward F major 13 (F A C E G D), the nearest related major key. The two chords share five notes, so nightfall sounds like a warm settling rather than a turn to sadness. Because light comes from real measurements, a storm-dark afternoon leans toward the evening chord too.</p>
+      <p>Then, I started experimenting with motion by using “lerp,” or linear interpolation, to connect the day and night states in a smooth motion. This is where McAfee’s code really begins to change because, in order for each <em>Daphnia</em> “circle” to have a realistic migration path, it needs to be assigned an identity. The inputted <em>Daphnia</em> population is divided as evenly as possible among the 12 size classes and pushed into an array called <code>daphniaIndividuals</code>. The optimum patch depth is calculated using McAfee’s model. Then, the individual’s position on the x axis, and its position within the 2 m band, are randomly assigned so that all individuals don’t appear stacked on top of one another.</p>
+      <figure class="sketch">
+        <iframe data-src="https://editor.p5js.org/audreylolaarts/full/PPgAu4b5Z" title="Draft 3: day and night" style="height:640px"></iframe>
+        <figcaption><a href="https://editor.p5js.org/audreylolaarts/sketches/PPgAu4b5Z">Open in the p5.js editor</a></figcaption>
+      </figure>
+      <details class="code">
+        <summary>Source code</summary>
+        <pre class="code" data-src="drafts/3_day_night.js">Loading…</pre>
+      </details>
 
-  <h2 id="ice">Under the ice</h2>
-  <p>Trout Lake is frozen for about four months a year. The model was built for open water, so it is paused while there's ice. On the real ice-on date the surface freezes over in the drawing and the piano becomes muffled. The Daphnia gather just below the ice, 2–8 m down, and drift slowly without migrating.</p>
-  <p>That placement is an interpretation, not a model result. Under the ice, the field data show the algae concentrated just below the surface. Snow-covered ice blocks most light, and fish feed slowly in near-freezing water, so there is little reason to dive. The number of Daphnia still follows the winter counts, which are very low.</p>
+      <p>I wanted to see if the model would break if I added more states besides just day and night, knowing that eventually I wanted a smooth interpolation of as many time steps as possible. So, first I added two additional keyframes where the amount of light was in between high noon and nighttime. Now the sketch had a total of four calls to the model, with the previous sketch having just two calls for high noon and nighttime. The new surface light amounts were one-third and two-thirds of the way from the daytime value (1947.18 PPFD) to the nighttime value (0.15 PPFD).</p>
+      <figure class="sketch">
+        <iframe data-src="https://editor.p5js.org/audreylolaarts/full/TTda3RUEi" title="Draft 4: four light stages" style="height:640px"></iframe>
+        <figcaption><a href="https://editor.p5js.org/audreylolaarts/sketches/TTda3RUEi">Open in the p5.js editor</a></figcaption>
+      </figure>
+      <details class="code">
+        <summary>Source code</summary>
+        <pre class="code" data-src="drafts/4_four_light_stages.js">Loading…</pre>
+      </details>
 
-  <h2 id="limits">Limitations</h2>
-  <h3>The model</h3>
-  <ul>
-    <li>It includes only fish that hunt by sight. Opossum shrimp (<em>Mysis</em>), which hunt Daphnia in Trout Lake's deep, dark water, are not included. That is likely why the model sends some Daphnia to the bottom, where few fish live.</li>
-    <li>Some settings are fixed rather than measured: the light extinction coefficient (0.48), the chance of finding food (0.5) and the darkest night light.</li>
-    <li>It is built for <em>Daphnia pulex</em>, while Trout Lake has several Daphnia species.</li>
-    <li>It does not include oxygen, moonlight, UV light, fish chemical cues, food quality, or growth from day to day.</li>
-  </ul>
-  <h3>The data</h3>
-  <ul>
-    <li>Fish are surveyed by sonar on one midsummer night a year, in the south basin only, and the sonar cannot see the top meter of water. There are no surveys between 1992 and 2001.</li>
-    <li>Many weeks between field samples are filled in, especially Daphnia counts in the 1990s.</li>
-    <li>Light before 1989, and on the live page, is a clear-sky estimate, so it overestimates light on cloudy days.</li>
-    <li>The field counts are whole-lake averages. No public dataset yet records where in the water column the Daphnia actually were, so the model's depths can't be checked against the record.</li>
-  </ul>
-  <h3>The drawings</h3>
-  <ul>
-    <li>Dots and notes are a sample, not a one-to-one count. Each size class gets at least a few dots so the larger animals stay visible.</li>
-    <li>A week is shown as one representative day.</li>
-    <li>The live page runs about 10 minutes or more behind the buoy.</li>
-    <li>The sound mapping is an artistic choice, not a measurement.</li>
-  </ul>
+      <p>From there, I began stylizing the sketch with colors resembling a lake at different times of the day. Also, rather than running a limited number of times, the model was adjusted to run inside a new <code>recompute()</code> function, which is called every time an input changes. At this point, I moved on from using McAfee’s example dataset table from 1992 and started assigning broader datasets to inputs. After going out on a lake sampling boat trip with Trout Lake researchers, I learned that the buoy collects and publishes realtime data for some variables that are inputted into McAfee’s model. The code connects to the buoy’s realtime data published at <a href="https://uwcfl.github.io/buoy-viewer/trout.html">https://uwcfl.github.io/buoy-viewer/trout.html</a>,<sup class="ref"><a href="#fn5" id="r5">5</a></sup> using the latest values of surface light and temp at different water depths.</p>
+      <figure class="sketch">
+        <iframe data-src="https://uwcfl.github.io/buoy-viewer/trout.html" title="Trout Lake buoy viewer" style="height:560px"></iframe>
+        <figcaption>The Trout Lake buoy viewer, UW–Madison Center for Limnology</figcaption>
+      </figure>
+      <figure class="sketch">
+        <iframe data-src="dvm_lake_live_data.html" title="Live Buoy Data" style="height:560px"></iframe>
+        <figcaption><a href="dvm_lake_live_data.html">Live Buoy Data</a> (open full screen)</figcaption>
+      </figure>
+      <details class="code">
+        <summary>Source code</summary>
+        <pre class="code" data-src="dvm_lake_live_data.html">Loading…</pre>
+      </details>
 
-  <footer>Made during the 2026 Drawing Water residency at Trout Lake Station. Full citations are on the <a href="sources.html">sources</a> page; the model's equations are on <a href="calculations.html">the calculations</a> page.</footer>
+      <p>From my time at the Trout Lake Station, I also learned that the collected lake data goes back for many years. I began researching public datasets that could be used to feed real inputs into the model and animate the prediction across time. Six different datasets from North Temperate Lakes Long-Term Ecological Research (NTL-LTER) published on the Environmental Data Initiative (EDI) are used to supply the variables over time:<sup class="ref"><a href="#fn6" id="r6">6</a></sup></p>
+      <div class="tablewrap">
+      <table>
+        <thead><tr><th>Dataset</th><th>What it gives the drawing</th></tr></thead>
+        <tbody>
+          <tr><td>Physical Limnology of Primary Study Lakes, 1981–current (ntl29, ver 38)</td><td>Water temperatures on the model’s 2 m layers. Its first and last Trout Lake temperature profiles also set where the timeline starts and ends.</td></tr>
+          <tr><td>Chlorophyll – Trout Lake Area, 1981–current (ntl35, ver 33)</td><td>Chlorophyll on the model’s 2 m layers</td></tr>
+          <tr><td>Zooplankton – Trout Lake Area, 1982–current (ntl37, ver 42)</td><td><em>Daphnia</em> per liter, which sets how many dots there are</td></tr>
+          <tr><td>Ice Duration – Trout Lake Area, 1981–current (ntl32, ver 32)</td><td>Ice-on and ice-off dates. Under ice the <em>Daphnia</em> sit at 2–8 m, and the model pauses.</td></tr>
+          <tr><td>Meteorological Data – Woodruff Airport, 1989–current, hourly (ntl17, ver 41)</td><td>24 hourly wind speeds and 24 hourly light readings for each day. The light readings are the model’s surface light.</td></tr>
+          <tr><td>Pelagic Prey – Sonar Data, 2001–current, Interval Density table (ntl115, ver 36)</td><td>One fish profile per survey year. 2014 is rebuilt from the raw sonar readings, and the May 1992 profile from McAfee’s example is used before 2001.</td></tr>
+        </tbody>
+      </table>
+      </div>
+
+      <p>Each “day and night” represented by the Lake Through Time animation is actually a week of real data. Temperature, food, fish, sunlight, wind and ice all come from the field record for that week. The slider allows the user to jump to any month.</p>
+      <figure class="sketch">
+        <iframe data-src="dvm_lake_timeline.html" title="Lake Through Time" style="height:560px"></iframe>
+        <figcaption><a href="dvm_lake_timeline.html">Lake Through Time</a> (open full screen)</figcaption>
+      </figure>
+      <details class="code">
+        <summary>Source code</summary>
+        <pre class="code" data-src="dvm_lake_timeline.html">Loading…</pre>
+      </details>
+
+      <p>I ran into a roadblock when it came to winter behavior. McAfee’s model does not account for behavior of zooplankton when the lake is iced over. As such, the model stops running during the winter. The buoy is taken out of the water, leaving the “realtime” animation stuck at the last reading in December until the spring. For the long-term animation, the model still reads population numbers from Zooplankton – Trout Lake Area, 1982–current (ntl37, ver 42). During this time, the animation shows zooplankton exhibiting a “resting state” behavior. However, some research, such as “A day in the life of winter plankton: under-ice community dynamics during 24 h in a eutrophic lake,”<sup class="ref"><a href="#fn7" id="r7">7</a></sup> indicates that migration still happens. However, this paper was done on <em>Daphnia mendotae</em>, while McAfee’s model is for <em>Daphnia pulex</em> specifically.<sup class="ref"><a href="#fn8" id="r8">8</a></sup> This would be a point of further research to make the animation more accurate.</p>
+    </div>
+  </details>
+
+  <!-- ===================================================== -->
+  <details class="section" id="sound">
+    <summary>Adding a Sound Component</summary>
+    <div class="body">
+      <p>The way that the real data moves over time resulted in a visually appealing animation. I wondered what would happen if I mapped sound to the data in addition to visuals. So, using p5’s sound add-on, p5.sound.min.js, I imported samples of piano notes.<sup class="ref"><a href="#fn9" id="r9">9</a></sup> I experimented with mapping different features of the sound to features of the data. I first tried having a major chord created by daytime and a minor chord at nighttime, which turned out to sound extremely dissonant! So instead, I used related but slightly different chords: C major 13 (C E G B D A) during the day and F major 13 (F A C E G D) at night.</p>
+      <p>The number of notes being played maps to the number of <em>Daphnia</em>. Summer sounds crowded with notes, and thus faster, while winter sounds sparse and slower.</p>
+      <p>The volume, the loudness, of the notes maps to the size of the <em>Daphnia</em>.</p>
+      <p>The octave, or how high or low the note sounds, corresponds to the depth of the <em>Daphnia</em>’s predicted position.</p>
+      <p>The “ice-on” behavior is represented by a more muffled sound coming from the piano. This is achieved using a low-pass filter.</p>
+      <figure class="sketch">
+        <iframe data-src="dvm_lake_sound.html" title="Lake in Sound" style="height:560px" allow="autoplay"></iframe>
+        <figcaption><a href="dvm_lake_sound.html">Lake in Sound</a> (open full screen)</figcaption>
+      </figure>
+      <details class="code">
+        <summary>Source code</summary>
+        <pre class="code" data-src="dvm_lake_sound.html">Loading…</pre>
+      </details>
+    </div>
+  </details>
+
+  <!-- ===================================================== -->
+  <details class="section" id="limits">
+    <summary>Limitations of the Model, Data, and Sketches</summary>
+    <div class="body">
+      <p>As mentioned before, the behavior of zooplankton beneath ice in winter months is a major blind spot of the fitness model and animation project.</p>
+      <p>One interesting fact I learned in my time at the station was that 1992 was a very odd year for lake readings. A volcanic eruption (Mount Pinatubo in the Philippines) in 1991 led to abnormally cool air/water temps in Wisconsin in 1992.<sup class="ref"><a href="#fn10" id="r10">10</a></sup> In McAfee’s thesis, all of the datasets on which he tests his model come from Trout Lake, Crystal Lake, and Sparkling Lake in either 1991 or 1992.<sup class="ref"><a href="#fn11" id="r11">11</a></sup> I’m unsure if he tested his model on other datasets, but perhaps the discrepancies between predicted and actual behavior could be related to these abnormal readings. Although the model would account for these light and temperature changes due to the eruption, perhaps it is possible that the zooplankton were responding strangely to these abnormal conditions.</p>
+      <p>The following limitations could be additional points of research to update the sketches later:</p>
+
+      <h3>Model Limitations</h3>
+      <ul>
+        <li>The model includes only fish that hunt by sight. Opossum shrimp (<em>Mysis</em>), which hunt <em>Daphnia</em> in Trout Lake’s deep, dark water, are not included.<sup class="ref"><a href="#fn12" id="r12">12</a></sup> That is likely why the model sends some <em>Daphnia</em> to the bottom, where few fish live.</li>
+        <li>Some settings are fixed rather than measured: the light extinction coefficient (0.48), the chance of finding food (0.5) and the darkest night light.</li>
+        <li>It is built for <em>Daphnia pulex</em>, while Trout Lake has several <em>Daphnia</em> species.</li>
+        <li>It does not include oxygen, moonlight, UV light, fish chemical cues, food quality, or growth from day to day.</li>
+      </ul>
+
+      <h3>Data Limitations</h3>
+      <ul>
+        <li>Fish are surveyed by sonar on one midsummer night a year, in the south basin only, and the sonar cannot see the top meter of water. There are no surveys between 1992 and 2001.<sup class="ref"><a href="#fn13" id="r13">13</a></sup></li>
+        <li>Many weeks between field samples are filled in, especially <em>Daphnia</em> counts in the 1990s.</li>
+        <li>Light before 1989, and on the live page, is a clear-sky estimate, so it overestimates light on cloudy days.</li>
+        <li>The field counts are whole-lake averages. No public dataset yet records where in the water column the <em>Daphnia</em> actually were, so the model’s depths can’t be checked against the record.</li>
+      </ul>
+    </div>
+  </details>
+
+  <!-- ===================================================== -->
+  <details class="section" id="takeaways">
+    <summary>Artistic Takeaways</summary>
+    <div class="body">
+      <p>I found it interesting how many different datasets could be recruited for the sake of the animations. All of this data is public, yet it is likely that only scientists make use of it. Using real data to shape a visual or sonic sketch demonstrates to non-scientists the sheer amount of data that has been collected about Trout Lake over the years. Further, it offers an accessible educational tool to demonstrate the various factors that affect zooplankton behavior.</p>
+      <p>I like the random (and yet not random) quality of the sound that is produced by mapping features of the computation to features of the sound. When learning about DVM, I imagine that people typically mentally visualize how this process looks. A sonic representation is a lot more abstract and causes me to think about the beauty of this natural process.</p>
+    </div>
+  </details>
+
+  <!-- ===================================================== -->
+  <details class="section" id="llm">
+    <summary>Use of LLM</summary>
+    <div class="body">
+      <p>As an amateur musician, I think about a quote by Bill Evans, the jazz pianist:</p>
+      <blockquote>“People tend to approximate the product rather than attacking it in a realistic, true way at any elementary level — regardless of how elementary — but it must be entirely true and entirely real and entirely accurate. They would rather approximate the entire problem than to take a small part of it and be real and true about it. To approximate the whole thing in a vague way gives you a feeling that you’ve more or less touched the thing, but in this way you just lead yourself toward confusion and ultimately you’re going to get so confused that you’ll never find your way out.”<sup class="ref"><a href="#fn14" id="r14">14</a></sup></blockquote>
+      <p>My coding skills are extremely elementary and, without the use of large language models, it would take me years to synthesize this much information into a coding sketch. Artistically, it would be more “real” to build an extremely simple sketch myself. I do feel the sense that I have approximated this project in a “vague way” because of my lack of understanding of how to engineer every part without an LLM. However, the LLM has allowed me to communicate something beautiful and interesting in cooperation with STEM work.</p>
+    </div>
+  </details>
+
+  <!-- ===================================================== -->
+  <details class="section" id="footnotes">
+    <summary>Footnotes</summary>
+    <div class="body">
+      <ol class="footnotes">
+        <li id="fn1">Weatherford, C. 2022. Tiny Invertebrates and The Great Aquatic Migration. <em>Water Blogged</em>, UW–Madison Center for Limnology, July 13, 2022. <a href="https://blog.limnology.wisc.edu/2022/07/13/tiny-invertebrates-and-the-great-aquatic-migration/">https://blog.limnology.wisc.edu/2022/07/13/tiny-invertebrates-and-the-great-aquatic-migration/</a> <a class="back-ref" href="#r1" aria-label="Back to text">↩</a></li>
+        <li id="fn2">McAfee, B. J. 2021. Programming Simulations of Diel Vertical Migration Behavior of Zooplankton. Lawrence University Honors Projects 157. <a href="https://lux.lawrence.edu/luhp/157">https://lux.lawrence.edu/luhp/157</a> <a class="back-ref" href="#r2" aria-label="Back to text">↩</a></li>
+        <li id="fn3">McAfee 2021, p. 5. <a class="back-ref" href="#r3" aria-label="Back to text">↩</a></li>
+        <li id="fn4">McAfee 2021, building on Mangel, M., and C. W. Clark. 1988. <em>Dynamic Modeling in Behavioral Ecology.</em> Princeton University Press. The equations are on <a href="calculations.html">the calculations</a> page. <a class="back-ref" href="#r4" aria-label="Back to text">↩</a></li>
+        <li id="fn5">UW–Madison Center for Limnology. Trout Lake Buoy Live Data. <a href="https://uwcfl.github.io/buoy-viewer/trout.html">https://uwcfl.github.io/buoy-viewer/trout.html</a>. Real-time data, not quality controlled. <a class="back-ref" href="#r5" aria-label="Back to text">↩</a></li>
+        <li id="fn6">Full citations for all six datasets are on the <a href="sources.html">sources</a> page. <a class="back-ref" href="#r6" aria-label="Back to text">↩</a></li>
+        <li id="fn7">Chiapella, A. M., H. Grigel, H. Lister, A. Hrycik, B. P. O’Malley, and J. D. Stockwell. 2021. A day in the life of winter plankton: under-ice community dynamics during 24 h in a eutrophic lake. <em>Journal of Plankton Research</em> 43(6): 865–883. <a href="https://doi.org/10.1093/plankt/fbab061">https://doi.org/10.1093/plankt/fbab061</a> <a class="back-ref" href="#r7" aria-label="Back to text">↩</a></li>
+        <li id="fn8">McAfee 2021, p. 10. <a class="back-ref" href="#r8" aria-label="Back to text">↩</a></li>
+        <li id="fn9">Piano samples: Holm, A. Salamander Grand Piano V3 (Yamaha C5). <a href="https://creativecommons.org/licenses/by/3.0/">CC-BY 3.0</a>, via the <a href="https://github.com/Tonejs/audio">Tone.js audio collection</a>. <a class="back-ref" href="#r9" aria-label="Back to text">↩</a></li>
+        <li id="fn10">Lathrop, D. Long-Term Changes in Seasonal Water Temperatures in Lake Mendota and Trout Lake: Wisconsin’s Sentinels of Lake Warming. Presentation. <a class="back-ref" href="#r10" aria-label="Back to text">↩</a></li>
+        <li id="fn11">McAfee 2021, pp. 13–16. <a class="back-ref" href="#r11" aria-label="Back to text">↩</a></li>
+        <li id="fn12">McAfee 2021, p. 21. <a class="back-ref" href="#r12" aria-label="Back to text">↩</a></li>
+        <li id="fn13">Magnuson, J., S. Carpenter, and E. Stanley. 2025. North Temperate Lakes LTER: Pelagic Prey – Sonar Data 2001 – current ver 36. Environmental Data Initiative. <a href="https://doi.org/10.6073/pasta/7ba35a0a5f23fd0fcc7039187a0fbd91">https://doi.org/10.6073/pasta/7ba35a0a5f23fd0fcc7039187a0fbd91</a> <a class="back-ref" href="#r13" aria-label="Back to text">↩</a></li>
+        <li id="fn14">Evans, B. In <em>The Universal Mind of Bill Evans: The Creative Process and Self-Teaching</em>. 1966. Film. <a class="back-ref" href="#r14" aria-label="Back to text">↩</a></li>
+      </ol>
+    </div>
+  </details>
+
+  <footer>Made during the 2026 Drawing Water residency at Trout Lake Station. Full citations are on the <a href="sources.html">sources</a> page; the model’s equations are on <a href="calculations.html">the calculations</a> page.</footer>
 </main>
+
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+
+  /* ================= settings to play with (same as the home page) ================= */
+  const IMAGE_COUNT  = 12;        // images/1.png … 12.png
+  const DENSITY      = 1000;     // lower = more critters (screen area per critter)
+  const MIN_SIZE     = 40;        // px
+  const MAX_SIZE     = 220;       // px
+  const HOLE_RADIUS  = 120;        // px, full-size peek circle
+  const SHRINK_DIST  = 100;       // px from the text area where the circle starts shrinking
+  /* ========================================================= */
+
+  const behind   = document.querySelector('.behind');
+  const front    = document.querySelector('.front');
+  const textArea = document.querySelector('main');
+  const html     = document.documentElement;
+  const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  let W = innerWidth, H = innerHeight;
+  addEventListener('resize', () => { W = innerWidth; H = innerHeight; });
+
+  /* ---------- make the culture ---------- */
+  const count = Math.max(24, Math.min(90, Math.round(W * H / DENSITY)));
+  const critters = [];
+
+  for (let i = 0; i < count; i++) {
+    const el = document.createElement('img');
+    el.src = `images/${(i % IMAGE_COUNT) + 1}.png`;
+    el.alt = '';
+    el.className = 'critter';
+
+    // mostly small, a few big ones
+    const size = MIN_SIZE + Math.pow(Math.random(), 2.2) * (MAX_SIZE - MIN_SIZE);
+    el.style.width = size + 'px';
+    el.style.opacity = (0.45 + Math.random() * 0.55).toFixed(2);  // depth of field
+    behind.appendChild(el);
+
+    critters.push({
+      el, size,
+      x: Math.random() * W,
+      y: Math.random() * H,
+      heading: Math.random() * Math.PI * 2,   // direction of travel
+      turn: 0,                                // current turning rate
+      speed: (6 + Math.random() * 26) * (60 / (size + 30)),  // small ones zip, big ones drift
+      hopRate: 0.5 + Math.random() * 1.6,     // how often it does a burst stroke
+      phase: Math.random() * 100,
+      spin: (Math.random() - 0.5) * 30,       // slow tumble, deg/sec
+      tilt: Math.random() * 360
+    });
+  }
+
+  /* ---------- mouse tracking ---------- */
+  let mx = -9999, my = -9999, mouseIn = false;
+  addEventListener('pointermove', e => { mx = e.clientX; my = e.clientY; mouseIn = true; });
+  html.addEventListener('pointerleave', () => { mouseIn = false; });
+
+  let r = 0;  // current hole radius (eased)
+
+  /* ---------- animation loop ---------- */
+  let last = performance.now();
+  function frame(now) {
+    const dt = Math.min((now - last) / 1000, 0.05);
+    last = now;
+    const t = now / 1000;
+
+    // swim
+    if (!reduceMotion) {
+      for (const c of critters) {
+        // wandering: turning rate drifts randomly
+        c.turn += (Math.random() - 0.5) * 3 * dt;
+        c.turn = Math.max(-1.2, Math.min(1.2, c.turn * 0.985));
+        c.heading += c.turn * dt;
+
+        // jerky daphnia-style strokes: mostly gliding, then a quick burst
+        const burst = 0.35 + 2 * Math.pow(Math.max(0, Math.sin(t * c.hopRate * Math.PI + c.phase)), 6);
+        const v = c.speed * burst;
+        c.x += Math.cos(c.heading) * v * dt;
+        c.y += Math.sin(c.heading) * v * dt;
+
+        // wrap around the edges
+        const m = c.size;
+        if (c.x < -m) c.x = W + m; else if (c.x > W + m) c.x = -m;
+        if (c.y < -m) c.y = H + m; else if (c.y > H + m) c.y = -m;
+
+        c.tilt += c.spin * dt;
+        const deg = c.heading * 180 / Math.PI + c.tilt;
+        c.el.style.transform =
+          `translate(${(c.x - c.size / 2).toFixed(1)}px, ${(c.y - c.size / 2).toFixed(1)}px) rotate(${deg.toFixed(1)}deg)`;
+      }
+    } else if (!frame.placed) {
+      for (const c of critters) {
+        c.el.style.transform = `translate(${c.x}px, ${c.y}px) rotate(${c.tilt}deg)`;
+      }
+      frame.placed = true;
+    }
+
+    // peek circle: shrink as the mouse nears the text area, gone on top of it
+    let target = 0;
+    if (mouseIn) {
+      const b = textArea.getBoundingClientRect();
+      const dx = Math.max(b.left - mx, 0, mx - b.right);
+      const dy = Math.max(b.top - my, 0, my - b.bottom);
+      const dist = Math.hypot(dx, dy);           // 0 when over the text
+      target = HOLE_RADIUS * Math.min(1, dist / SHRINK_DIST);
+    }
+    r += (target - r) * Math.min(1, dt * 12);    // smooth easing
+
+    const f = front.getBoundingClientRect();
+    front.style.setProperty('--x', (mx - f.left) + 'px');
+    front.style.setProperty('--y', (my - f.top) + 'px');
+    front.style.setProperty('--r', r.toFixed(1) + 'px');
+
+    // hide the arrow while the circle is big enough to act as the cursor
+    html.classList.toggle('peeking', r > 20);
+
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+});
+
+</script>
+<script>
+/* ---------- sketches load only while their section is open and near the screen,
+   and stop (src cleared) when it is closed or scrolled far away ---------- */
+(() => {
+  const frames = document.querySelectorAll('iframe[data-src]');
+  const io = new IntersectionObserver(entries => {
+    for (const e of entries) {
+      const f = e.target;
+      if (e.isIntersecting) { if (f.getAttribute('src') !== f.dataset.src) f.src = f.dataset.src; }
+      else if (f.getAttribute('src') && f.getAttribute('src') !== 'about:blank') f.src = 'about:blank';
+    }
+  }, { rootMargin: '400px 0px' });
+  frames.forEach(f => io.observe(f));
+
+  /* ---------- source code is fetched the first time its dropdown opens ---------- */
+  document.querySelectorAll('details.code').forEach(d => {
+    d.addEventListener('toggle', () => {
+      const pre = d.querySelector('pre[data-src]');
+      if (!d.open || !pre || pre.dataset.loaded) return;
+      pre.dataset.loaded = '1';
+      fetch(pre.dataset.src)
+        .then(r => { if (!r.ok) throw new Error(r.status); return r.text(); })
+        .then(t => { pre.textContent = t; })
+        .catch(() => {
+          pre.textContent = '';
+          const a = document.createElement('a');
+          a.href = pre.dataset.src; a.textContent = 'Open the source file';
+          pre.append('The code could not be loaded here. ', a);
+        });
+    });
+  });
+
+  /* ---------- footnote links open the section they point into ---------- */
+  document.addEventListener('click', e => {
+    const a = e.target.closest('a[href^="#"]');
+    if (!a) return;
+    const target = document.getElementById(a.getAttribute('href').slice(1));
+    if (!target) return;
+    let d = target.closest('details');
+    while (d) { d.open = true; d = d.parentElement.closest('details'); }
+    e.preventDefault();
+    target.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    history.replaceState(null, '', a.getAttribute('href'));
+  });
+})();
+</script>
 </body>
 </html>
