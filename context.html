@@ -120,9 +120,9 @@
         <li><strong>Metabolic Cost of existing in a given patch</strong> – Depends on the <em>Daphnia</em>’s size and temperature of the patch.</li>
         <li><strong>Time</strong> – The model uses half-hour timesteps.</li>
       </ul>
-      <p>Some of these “settings” are held constant within the program (depth from 0–32 meters in 2 m patches, min/max <em>Daphnia</em> size from ingesting food, distribution of <em>Daphnia</em> sizes from 5 micrograms to 60 micrograms, metabolic cost, time in half-hour steps, and light extinction as water gets deeper, among others).</p>
-      <p>Other “settings” are provided by the user via a table of lake data (including temperature, chlorophyll, abundance of predator fish, and probability of finding food).</p>
-      <p>Then, using stochastic dynamic programming (equations that compute optimum decisions over an uncertain future),<sup class="ref"><a href="#fn4" id="r4">4</a></sup> McAfee’s model outputs a predicted distribution for both day and night.</p>
+      <p>Some of these “settings” are built into the program, while others are provided by the user. The following are built into the program: depth from 0–32 meters in 2 m patches, min/max <em>Daphnia</em> size from ingesting food, distribution of <em>Daphnia</em> sizes from 5 micrograms to 60 micrograms, metabolic cost equation, time in half-hour steps, and light extinction as water gets deeper, among others.</p>
+      <p>Certain “settings” are provided by the user via a table of lake data including temperature, chlorophyll, abundance of predator fish, and probability of finding food.</p>
+      <p>Then, once the user has inputted their data, the model runs stochastic dynamic programming (equations that compute optimum decisions over an uncertain future),<sup class="ref"><a href="#fn4" id="r4">4</a></sup> and a predicted distribution for both day and night is outputted.</p>
     </div>
   </details>
 
