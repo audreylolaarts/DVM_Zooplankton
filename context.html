@@ -137,7 +137,7 @@
         <pre class="code" data-src="drafts/model_port.js">Loading…</pre>
       </details>
 
-      <p>Then, this JavaScript version of the R code was translated into p5.js, resulting in an initial sketch with a similar bar graph look to the visual output of McAfee’s model:</p>
+      <p>Then, this JavaScript version of the R code was used within p5.js. Javascript runs the actual computation while p5.js handles the visuals. This first draft resulted in an initial sketch with a similar bar graph look to the visual output of McAfee’s model:</p>
       <figure class="sketch">
         <iframe data-src="https://editor.p5js.org/audreylolaarts/full/pD6C3Euzu" title="Draft 1: bar graph" style="height:640px"></iframe>
         <figcaption><a href="https://editor.p5js.org/audreylolaarts/sketches/pD6C3Euzu">Open in the p5.js editor</a></figcaption>
@@ -147,13 +147,13 @@
         <pre class="code" data-src="drafts/1_bar_graph.js">Loading…</pre>
       </details>
 
-      <p>I knew I wanted the final sketch to show undulating circles of different sizes in proportion to the <em>Daphnia</em> size classes. So, I changed from a static bar graph to a sketch with the same data, but representing it with differently sized circles.</p>
+      <p>I knew I wanted the final sketch to show undulating circles of different sizes in proportion to the <em>Daphnia</em> size classes. So, I changed from a bar graph to a a graph with differently sized circles. At this point, the sketch was still static-- no motion.</p>
       <figure class="sketch">
         <iframe data-src="https://editor.p5js.org/audreylolaarts/full/_oeOI5-tb" title="Draft 2: circles" style="height:640px"></iframe>
         <figcaption><a href="https://editor.p5js.org/audreylolaarts/sketches/_oeOI5-tb">Open in the p5.js editor (with source code)</a></figcaption>
       </figure>
 
-      <p>Then, I started experimenting with motion by using “lerp,” or linear interpolation, to connect the day and night states in a smooth motion. This is where McAfee’s code really begins to change because, in order for each <em>Daphnia</em> “circle” to have a realistic migration path, it needs to be assigned an identity. The inputted <em>Daphnia</em> population is divided as evenly as possible among the 12 size classes and pushed into an array called <code>daphniaIndividuals</code>. The optimum patch depth is calculated using McAfee’s model. Then, the individual’s position on the x axis, and its position within the 2 m band, are randomly assigned so that all individuals don’t appear stacked on top of one another.</p>
+      <p>Then, I started experimenting with motion by using “lerp,” or linear interpolation, to connect the day and night states in a smooth motion. This is where McAfee’s code really begins to change because, in order for each <em>Daphnia</em> “circle” to have a realistic migration path, it needs to be assigned an identity. The inputted <em>Daphnia</em> population is divided as evenly as possible among the 12 size classes and pushed into an array called <code>daphniaIndividuals</code>. The optimum patch depth is calculated using McAfee’s model. Then, within the correct 2m patch depth band, the individual’s position on the x axis, and its slight variation on the y axis, are randomly assigned so that all individuals don’t appear stacked on top of one another.</p>
       <figure class="sketch">
         <iframe data-src="https://editor.p5js.org/audreylolaarts/full/PPgAu4b5Z" title="Draft 3: day and night" style="height:640px"></iframe>
         <figcaption><a href="https://editor.p5js.org/audreylolaarts/sketches/PPgAu4b5Z">Open in the p5.js editor</a></figcaption>
@@ -173,7 +173,7 @@
         <pre class="code" data-src="drafts/4_four_light_stages.js">Loading…</pre>
       </details>
 
-      <p>From there, I began stylizing the sketch with colors resembling a lake at different times of the day. Also, rather than running a limited number of times, the model was adjusted to run inside a new <code>recompute()</code> function, which is called every time an input changes. At this point, I moved on from using McAfee’s example dataset table from 1992 and started assigning broader datasets to inputs. After going out on a lake sampling boat trip with Trout Lake researchers, I learned that the buoy collects and publishes realtime data for some variables that are inputted into McAfee’s model. The code connects to the buoy’s realtime data published at <a href="https://uwcfl.github.io/buoy-viewer/trout.html">https://uwcfl.github.io/buoy-viewer/trout.html</a>,<sup class="ref"><a href="#fn5" id="r5">5</a></sup> using the latest values of surface light and temp at different water depths.</p>
+      <p>From there, I began stylizing the sketch with colors resembling a lake at different times of the day. Also, rather than running a limited number of times, the model was adjusted to run inside a new <code>recompute()</code> function, which is called every time an input changes. At this point, I moved on from using McAfee’s example dataset table from 1992 and started assigning various other publicly available datasets to inputs. After going out on a lake sampling boat trip with Trout Lake researchers, I learned that the buoy collects and publishes realtime data for some variables that are inputted into McAfee’s model. The code connects to the buoy’s realtime data published at <a href="https://uwcfl.github.io/buoy-viewer/trout.html">https://uwcfl.github.io/buoy-viewer/trout.html</a>,<sup class="ref"><a href="#fn5" id="r5">5</a></sup> using the latest values of surface light and temp at different water depths.</p>
       <figure class="sketch">
         <iframe data-src="https://uwcfl.github.io/buoy-viewer/trout.html" title="Trout Lake buoy viewer" style="height:560px"></iframe>
         <figcaption>The Trout Lake buoy viewer, UW–Madison Center for Limnology</figcaption>
@@ -212,7 +212,7 @@
         <pre class="code" data-src="dvm_lake_timeline.html">Loading…</pre>
       </details>
 
-      <p>I ran into a roadblock when it came to winter behavior. McAfee’s model does not account for behavior of zooplankton when the lake is iced over. As such, the model stops running during the winter. The buoy is taken out of the water, leaving the “realtime” animation stuck at the last reading in December until the spring. For the long-term animation, the model still reads population numbers from Zooplankton – Trout Lake Area, 1982–current (ntl37, ver 42). During this time, the animation shows zooplankton exhibiting a “resting state” behavior. However, some research, such as “A day in the life of winter plankton: under-ice community dynamics during 24 h in a eutrophic lake,”<sup class="ref"><a href="#fn7" id="r7">7</a></sup> indicates that migration still happens. However, this paper was done on <em>Daphnia mendotae</em>, while McAfee’s model is for <em>Daphnia pulex</em> specifically.<sup class="ref"><a href="#fn8" id="r8">8</a></sup> This would be a point of further research to make the animation more accurate.</p>
+      <p>I ran into a roadblock when it came to winter behavior. McAfee’s model does not account for behavior of zooplankton when the lake is iced over. As such, the model stops running during the winter. The buoy is taken out of the water, leaving the “realtime” animation stuck at the last reading in December until the spring. For the winter portions of the Lake Through Time animation, the model still reads population numbers from Zooplankton – Trout Lake Area, 1982–current (ntl37, ver 42) and shows zooplankton exhibiting a “resting state” behavior. However, some research, such as “A day in the life of winter plankton: under-ice community dynamics during 24 h in a eutrophic lake,”<sup class="ref"><a href="#fn7" id="r7">7</a></sup> indicates that migration still happens. However, this paper was done on <em>Daphnia mendotae</em>, while McAfee’s model is for <em>Daphnia pulex</em> specifically.<sup class="ref"><a href="#fn8" id="r8">8</a></sup> This would be a point of further research to make the animation more accurate. </p>
     </div>
   </details>
 
@@ -241,7 +241,7 @@
     <summary>Limitations of the Model, Data, and Sketches</summary>
     <div class="body">
       <p>As mentioned before, the behavior of zooplankton beneath ice in winter months is a major blind spot of the fitness model and animation project.</p>
-      <p>One interesting fact I learned in my time at the station was that 1992 was a very odd year for lake readings. A volcanic eruption (Mount Pinatubo in the Philippines) in 1991 led to abnormally cool air/water temps in Wisconsin in 1992.<sup class="ref"><a href="#fn10" id="r10">10</a></sup> In McAfee’s thesis, all of the datasets on which he tests his model come from Trout Lake, Crystal Lake, and Sparkling Lake in either 1991 or 1992.<sup class="ref"><a href="#fn11" id="r11">11</a></sup> I’m unsure if he tested his model on other datasets, but perhaps the discrepancies between predicted and actual behavior could be related to these abnormal readings. Although the model would account for these light and temperature changes due to the eruption, perhaps it is possible that the zooplankton were responding strangely to these abnormal conditions.</p>
+      <p>One interesting fact I learned in my time at the station was that 1992 was a very odd year for lake readings. A volcanic eruption (Mount Pinatubo in the Philippines) in 1991 led to abnormally cool air/water temps in Wisconsin in 1992.<sup class="ref"><a href="#fn10" id="r10">10</a></sup> In McAfee’s thesis, all of the datasets on which he tests his model come from Trout Lake, Crystal Lake, and Sparkling Lake in either 1991 or 1992.<sup class="ref"><a href="#fn11" id="r11">11</a></sup> I’m unsure if he tested his model on other datasets, but perhaps the discrepancies between predicted and actual behavior could be related to these abnormal readings. Although the model would take these "abornmal" light and temperature readings into account, perhaps it is possible that the zooplankton were responding in unexpected ways to the abnormality of these conditions. </p>
       <p>The following limitations could be additional points of research to update the sketches later:</p>
 
       <h3>Model Limitations</h3>
