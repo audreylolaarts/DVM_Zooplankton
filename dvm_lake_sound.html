@@ -235,14 +235,17 @@ function get_patches(data, depth, food_prob, fish_abun, chl, temp, k, lsurf, x){
 //max_v function
 //picks winning patch per size and records it
 
-function max_v(x_crit, x_max, F0, D, F1, data, depth, food_prob, fish_abun, chl, temp, k, lsurf){
-  //create copy of F1 with built-in JS structuredClone
-  const F1_ref=structuredClone(F1);
+function max_v(x_crit, x_max, F0, D, F1, data, depth, food_prob, fish_abun, chl, temp, k, lsurf, patchCache){
+  //copy of F1 (a plain per-depth array copy is much faster than structuredClone)
+  const F1_ref={};
+  for (const key in F1) F1_ref[key]=F1[key].slice();
 
   for (let x=x_crit; x<=x_max; x+=5){
     let u=(x-x_crit)/5;
     let vm=0; //max fitness found so far, for this size
-    const patches=get_patches(data, depth, food_prob, fish_abun, chl, temp, k, lsurf, x);
+    //patch values depend only on size and the lake data, not on the timestep,
+    //so dvmsimulation works them out once and passes them in
+    const patches=patchCache ? patchCache[x] : get_patches(data, depth, food_prob, fish_abun, chl, temp, k, lsurf, x);
     for (const i of patches){
       let v=compute_v(x, i.Alpha, i.Beta, i.Lambda, i.Upsilon, x_crit, x_max, F1, i.patch);
       F1_ref[i.patch][u]=v;
@@ -272,10 +275,16 @@ function dvmsimulation(n_timesteps, critical, capacity, data, depth, food_prob, 
 
   const complete_output=[];
 
+  //patch values for each size, computed once for all timesteps
+  const patchCache={};
+  for (let x=critical; x<=capacity; x+=5){
+    patchCache[x]=get_patches(data, depth, food_prob, fish_abun, chl, temp, k, lsurf, x);
+  }
+
   //Step 2 - Iterate over timesteps, getting max fitness values
 
   for (let t=1; t<=n_timesteps; t++){
-    ({F1, F0, D}=max_v(critical, capacity, F0, D, F1, data, depth, food_prob, fish_abun, chl, temp, k, lsurf));
+    ({F1, F0, D}=max_v(critical, capacity, F0, D, F1, data, depth, food_prob, fish_abun, chl, temp, k, lsurf, patchCache));
 
     for (let x=critical; x<=capacity; x+=5){
 
@@ -361,7 +370,7 @@ const bobAmpRange = [2, 4.5];
 const bobSpeedRange = [0.0011, 0.0021];
 const swayAmp = 2.5;
 
-const waterResolution = 8; // water noise is computed at 1/8 res, then scaled up smooth
+const waterResolution = 10; // water noise is computed at 1/10 res, then scaled up smooth
 
 // ------------------------------------------------------------
 // Timeline data (timeline_data.js, built by scripts/build_timeline_data.py)
@@ -491,6 +500,7 @@ let dragging = false;
 let endHoldUntil = 0;
 let lastFrameMs = 0;
 
+let countsStep = -1;      // week the dot counts were last set for
 let modelKey = "";         // which step/hour the dots were last placed for
 let iceAmount = 0;         // 0 open water .. 1 fully frozen (eased, for the picture)
 let currentPopulation = 0;
@@ -512,8 +522,14 @@ const SIZES = [];
 for (let x = critical; x <= capacity; x += 5) SIZES.push(x);
 const MAX_PER_CLASS = allocateDots(MAX_DOTS, SIZES);
 
+// frames per second. Everything moves by the clock, not by frame count, so
+// a lower rate only makes motion slightly less smooth, not slower.
+// Raise to 60 on a fast computer.
+const FPS = 30;
+
 function setup() {
   createCanvas(windowWidth, windowHeight);
+  frameRate(FPS);
   noiseDetail(2, 0.5);
 
   // pool of dots: each has a size class and a rank within it; a dot is
@@ -660,12 +676,15 @@ function updateDots(now) {
   const iced = iceSince(STEPS[stepIdx][0]) !== null;
   const key = stepIdx + ":" + Math.floor(hour) + ":" + iced;
 
-  // how many dots in each size class this week
-  const dens = STEPS[stepIdx][3];
-  currentPopulation = dens;
-  const total = Math.min(Math.round(dens * DOTS_PER_DENSITY), MAX_DOTS);
-  const counts = allocateDots(total, SIZES);
-  for (const d of dots) d.visible = d.rank < counts[d.cls];
+  // how many dots in each size class this week (only when the week changes)
+  if (stepIdx !== countsStep) {
+    countsStep = stepIdx;
+    const dens = STEPS[stepIdx][3];
+    currentPopulation = dens;
+    const total = Math.min(Math.round(dens * DOTS_PER_DENSITY), MAX_DOTS);
+    const counts = allocateDots(total, SIZES);
+    for (const d of dots) d.visible = d.rank < counts[d.cls];
+  }
 
   if (key === modelKey) return;
   const wasIced = modelKey.endsWith("true");
@@ -869,23 +888,31 @@ function drawDaphnia(now, dt) {
 
 // ---- labels -------------------------------------------------------------------
 
+//text with a soft dark copy 1 px down-right, in place of a blurred shadow
+function shadowText(str, x, y) {
+  const ctx = drawingContext;
+  const f = ctx.fillStyle;
+  ctx.fillStyle = "rgba(0,16,32,0.55)";
+  text(str, x + 1, y + 1);
+  ctx.fillStyle = f;
+  text(str, x, y);
+}
+
 function drawDepthLabels() {
   const ctx = drawingContext;
   const temps = STEPS[stepIdx][1];
   ctx.save();
-  ctx.shadowColor = "rgba(0,16,32,0.7)";
-  ctx.shadowBlur = 4 * pixelDensity();
   noStroke();
   textAlign(RIGHT, CENTER);
   for (let i = 0; i < numRows; i++) {
     const y = lakeTop + i * bandHeight + bandHeight / 2;
     fill(255, 225);
     textSize(12);
-    text(i * 2 + " m", lakeLeft - 10, y - (bandHeight > 26 ? 6 : 0));
+    shadowText(i * 2 + " m", lakeLeft - 10, y - (bandHeight > 26 ? 6 : 0));
     if (bandHeight > 26) {
       fill(191, 227, 255, 190);
       textSize(10.5);
-      text(temps[i].toFixed(1) + "°", lakeLeft - 10, y + 7);
+      shadowText(temps[i].toFixed(1) + "°", lakeLeft - 10, y + 7);
     }
   }
   ctx.restore();
@@ -1160,6 +1187,7 @@ function updateSound(dt, lightFrac) {
 
   const rate = constrain(NOTES_BASE + NOTES_PER_DENSITY * currentPopulation, NOTES_BASE, NOTES_MAX);
   noteDebt += rate * dt / 1000;
+  if (noteDebt < 1) return;
   const audible = dots.filter(d => d.visible && d.alpha > 0.5 && d.lastDepth !== undefined);
   while (noteDebt >= 1 && audible.length) {
     noteDebt -= 1;
@@ -1271,7 +1299,7 @@ function drawWater(lightFrac, sky) {
   }
   waterCtx.putImageData(waterData, 0, 0);
   drawingContext.imageSmoothingEnabled = true;
-  drawingContext.imageSmoothingQuality = "high";
+  drawingContext.imageSmoothingQuality = "low";
   drawingContext.drawImage(waterCanvas, 0, lakeTop, width, height - lakeTop);
 }
 
