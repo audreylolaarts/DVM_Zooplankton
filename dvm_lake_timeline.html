@@ -381,9 +381,10 @@ const QUALITY_WORD = { m: "measured", i: "interpolated", e: "typical for the sea
 
 // ---- pacing ----------------------------------------------------------
 // Each step (one week) plays as one full day, midnight to midnight, in
-// DAY_MS of real time. At 3000 ms the full 1981-2025 record takes about
-// 2 hours. Lower it to speed up (e.g. 1500 = about 1 hour).
-const DAY_MS = 3000;
+// DAY_MS of real time. At 1500 ms the full 1981-2025 record takes about
+// 1 hour. Lower it to speed up (e.g. 1000 = about 40 minutes), raise it to
+// slow down (3000 = about 2 hours).
+const DAY_MS = 1500;
 const END_HOLD_MS = 5000;  // pause on the last day before looping back
 
 // the most dots ever drawn (June peaks can exceed 30 Daphnia/L, which
